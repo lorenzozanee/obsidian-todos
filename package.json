@@ -1,7 +1,7 @@
 {
 	"name": "obsidian-todos",
-	"version": "1.0.0",
-	"description": "Display incomplete Markdown tasks in a sidebar tab alongside Outline and jump to their position on click.",
+	"version": "1.0.1",
+	"description": "Display Markdown tasks in a sidebar tab alongside Outline and jump to their position on click.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {

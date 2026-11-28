@@ -1,4 +1,4 @@
-name: Release
+name: Release Obsidian plugin
 
 on:
   push:
@@ -10,21 +10,52 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: "24"
           cache: "npm"
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
+      - id: styles
+        run: echo "exists=$(test -f styles.css && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+      - name: Extract changelog
+        id: changelog
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          awk -v ver="$tag" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release_notes.md || true
+          if [ -s release_notes.md ]; then
+            echo "has_notes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_notes=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Create Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          tag="${GITHUB_REF#refs/tags/}"
+          if gh release view "$tag" >/dev/null 2>&1; then
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css \
-            --title "$GITHUB_REF_NAME" \
-            --generate-notes
+          if [ "${{ steps.changelog.outputs.has_notes }}" = "true" ]; then
+            gh release create "$tag" main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }} \
+              --title "$tag" \
+              --notes-file release_notes.md
+          else
+            gh release create "$tag" main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }} \
+              --title "$tag" \
+              --generate-notes
+          fi

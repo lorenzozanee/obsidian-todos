@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.1] - 2026-11-28
+
+### Added
+- Added GitHub build provenance artifact attestations (`actions/attest`) for `main.js` and `styles.css` in the release workflow.
+- Added `CHANGELOG.md` and automated release notes extraction for tagged releases.
+
+## [1.0.0] - 2026-11-28
+
+### Added
+- Dedicated `Todos` sidebar tab alongside Outline with an incomplete task count badge.
+- Header filter pills for Incomplete, Completed, and All tasks, plus active-tab re-click toggle between Incomplete and All.
+- Native Obsidian `MarkdownRenderer` support for math (`$...$` / `$$...$$`), formatting, and theme styling.
+- Scroll-only navigation on click without moving the editor cursor, while preserving sidebar scroll position on re-render.
+- Task creation time tooltip on hover (`➕ YYYY-MM-DD`, `created:: YYYY-MM-DD`, or locally cached first-seen timestamp).
+- Double-click parent outline breadcrumb reveal for individual tasks when full outline mode is off.
+- Optional full Outline tree mode in settings (`Show outline in Todos`, off by default) with indentation guides and hover-to-reveal collapse controls (`Left`, `Right`, `Bottom`).
+- Automatic UI localization following Obsidian's configured app language (English / Chinese).
