@@ -1,41 +1,108 @@
 # Todos
 
-Display Markdown tasks (`- [ ]` / `- [x]`) from the active note in a sidebar tab alongside Outline, with instant scroll-to-line navigation and optional inline outline hierarchy.
+**Todos** adds a dedicated task panel next to Obsidian's **Outline** tab. It lists all tasks (`- [ ]` / `- [x]`) in the note you are currently reading—in the exact order they appear—so you can review what's left and jump straight to any task with one click.
 
-## Features
+---
 
-- **Sidebar Tab Next to Outline**: Opens as a dedicated `Todos` leaf in the right sidebar with an unread-style count badge on the tab icon.
-- **Filter Pills in Header**:
-  - **Accent badge**: Incomplete tasks (`- [ ]`)
-  - **Green badge**: Completed tasks (`- [x]`)
-  - **Blue badge**: All tasks
-  - Clicking the active `Todos` tab icon again quickly toggles between **Incomplete** and **All**.
-- **Markdown & LaTeX Rendering**: Task items and headings render with Obsidian's native `MarkdownRenderer`, supporting math (`$...$`, `$$...$$`), bold/italic, inline code, and theme styles.
-- **Scroll-Only Navigation**: Clicking a todo or heading scrolls the editor or reading view directly to that line without moving your cursor.
-- **Task Creation Time Tooltip**: Hovering over a task displays its creation date/time (reads `➕ YYYY-MM-DD` or `created:: YYYY-MM-DD` if present, otherwise records first-seen timestamp locally).
-- **Double-Click Parent Outline**: Double-click any todo to reveal its parent heading breadcrumb above the item and click any heading to jump to it.
-- **Optional Full Outline Mode**: Enable **Show outline in Todos** in settings to view the document's full heading tree with indentation guides and hover-to-reveal collapse controls (Left / Right / Bottom).
-- **Automatic UI Language**: Follows Obsidian's configured app language (English / Chinese).
+## Why Use Todos?
+
+Long notes often accumulate `- [ ]` tasks scattered across multiple sections. Instead of scrolling through the whole file or setting up heavy vault-wide queries, **Todos** gives you a lightweight, per-note checklist right in the right sidebar:
+
+- **See only what matters right now** — incomplete tasks are shown by default, with a live count badge on the tab icon.
+- **Read tasks as they actually look** — LaTeX math (`$...$` / `$$...$$`), bold/highlights, links, and embedded images render using your current theme.
+- **Jump without losing your place** — clicking a task scrolls the note to that line without moving your typing cursor.
+
+---
+
+## How to Use
+
+### 1. Open the Todos Tab
+After enabling the plugin, a **Todos** icon (checkbox) appears in the right sidebar alongside **Outline**.
+- The badge on the tab icon shows how many incomplete tasks remain in the current note.
+- **Quick toggle**: When you are already on the Todos tab, click the **Todos** tab icon again to switch between **Incomplete** and **All** tasks.
+
+### 2. Filter by Status
+Use the three colored pills in the panel header:
+
+| Pill | Meaning |
+| --- | --- |
+| **Accent** | Incomplete tasks (`- [ ]`) — default view |
+| **Green** | Completed tasks (`- [x]`) |
+| **Blue** | All tasks in the current note |
+
+### 3. Navigate & Inspect
+- **Click any item** (or heading) to scroll the editor or reading view directly to that line (`Lxx`). Your cursor stays where it was, and the Todos panel keeps its scroll position.
+- **Hover over any task** to see its creation time:
+  - If the line already has a date (`➕ YYYY-MM-DD` from Tasks or `created:: YYYY-MM-DD` from Dataview), that date is shown.
+  - Otherwise, Todos records the time it first saw the task locally on your device.
+
+### 4. See Which Section a Task Belongs To (Two Modes)
+
+1. **Double-click Breadcrumb (default)**
+   - Double-click any task in the list to reveal its parent heading path (for example, `Section 1 › Subsection`) right above it.
+   - Click any heading in the breadcrumb to jump there. Double-click the task again to hide it.
+2. **Full Outline Mode (optional)**
+   - Turn on **Show outline in Todos** in settings to display the note's full heading tree with indentation guides and tasks nested underneath.
+   - Hover over a heading for **0.3 seconds** to reveal its collapse button (position configurable: **Left**, **Right**, or **Bottom**), and click to fold or unfold that section.
+
+---
+
+## Screenshots
+
+| Task List & Status Filters | Double-Click Parent Breadcrumb |
+| :---: | :---: |
+| ![Task list with status filter pills](screenshots/Snipaste_2026-11-28_02-27-38.jpg) | ![Double-click a task to show its parent heading breadcrumb](screenshots/Snipaste_2026-11-28_02-27-03.jpg) |
+| *Filter between incomplete, completed, and all tasks using the header pills* | *Double-click any task to reveal its parent heading path (`Todos 1 › Todos 2`)* |
+
+| Full Outline Tree & Creation Time Tooltip | Collapsible Outline Sections |
+| :---: | :---: |
+| ![Full outline tree mode with indentation guides and creation time tooltip](screenshots/Snipaste_2026-11-28_02-25-10.jpg) | ![Hover a heading to collapse or expand all items underneath](screenshots/Snipaste_2026-11-28_02-25-52.jpg) |
+| *Optional full outline mode with indentation guides and hover timestamp tooltip* | *Hover a heading for 0.3s to reveal the collapse/expand control* |
+
+---
+
+## Supported Markdown Syntax
+
+- Bullet tasks: `- [ ]`, `* [ ]`, `+ [ ]`
+- Numbered tasks: `1. [ ]`, `1) [ ]`
+- Completed tasks: `[x]` or `[X]`
+- Tasks inside blockquotes: `> - [ ]`
+- Automatically ignores YAML frontmatter and fenced code blocks (` ``` ` / `~~~`).
+
+---
 
 ## Settings
 
-Open **Settings → Community plugins → Todos**:
+Go to **Settings → Community plugins → Todos**:
 
-- **Show outline in Todos** *(default: off)*: Display all document headings in the Todos view in a collapsible tree with indentation guides.
-  - **Outline collapse button position** *(default: Left)*: Choose where the collapse button appears after hovering a heading for 0.3s (`Left`, `Right`, or `Bottom`).
-- **Double-click todo to show its outline** *(default: on)*: Double-click a todo to reveal its parent heading path when full outline mode is off.
+| Setting | Default | Description |
+| --- | --- | --- |
+| **Show outline in Todos** | Off | Show the full document heading tree inside the Todos panel with indentation guides. |
+| **Outline collapse button position** | Left | Where the collapse button appears after hovering a heading for 0.3s (`Left`, `Right`, or `Bottom`). Active when *Show outline in Todos* is on. |
+| **Double-click todo to show its outline** | On | Double-click a task to show its parent heading breadcrumb. Automatically disabled when *Show outline in Todos* is on. |
+
+The interface language automatically follows your Obsidian app language (English and Chinese are built in).
+
+---
 
 ## Installation
 
-### From Community Plugins
-
-Once approved in the Obsidian Community Plugins directory, search for **Todos** in **Settings → Community plugins → Browse**.
+### From Obsidian Community Plugins
+Once approved in the Community Plugins directory:
+1. Open **Settings → Community plugins → Browse**.
+2. Search for **Todos** and click **Install**, then **Enable**.
 
 ### Manual Installation
-
 1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/lorenzozanee/obsidian-todos/releases/latest).
-2. Create a folder `.obsidian/plugins/todos/` in your vault and place the downloaded files inside it.
-3. Reload Obsidian and enable **Todos** under **Settings → Community plugins**.
+2. Place them inside `<your-vault>/.obsidian/plugins/todos/`.
+3. Reload Obsidian and enable **Todos** in **Settings → Community plugins**.
+
+---
+
+## Privacy & Data
+
+- **100% local**: No network requests, no analytics, and no telemetry.
+- Only plugin settings and first-seen task timestamps are stored locally in `.obsidian/plugins/todos/data.json`.
 
 ## Development
 
