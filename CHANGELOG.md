@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-11-28
+
+### Changed
+- Rewrote `README.md` with clearer user-focused onboarding, usage walkthroughs, supported syntax overview, settings reference, and privacy details.
+- Added demo screenshots under `screenshots/` showcasing task status filters, double-click parent heading breadcrumbs, full outline tree mode, creation time tooltips, and collapsible headings.
+
 ## [1.0.2] - 2026-11-28
 
 ### Changed
