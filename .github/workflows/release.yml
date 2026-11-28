@@ -20,6 +20,7 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
       - id: styles
         run: echo "exists=$(test -f styles.css && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -59,3 +60,15 @@ jobs:
               --title "$tag" \
               --generate-notes
           fi
+      - name: Trigger Obsidian community directory check
+        continue-on-error: true
+        env:
+          OBSIDIAN_COMMUNITY_COOKIE: ${{ secrets.OBSIDIAN_COMMUNITY_COOKIE }}
+        run: |
+          if [ -z "$OBSIDIAN_COMMUNITY_COOKIE" ]; then
+            echo "OBSIDIAN_COMMUNITY_COOKIE secret not set; skipping automatic check-release."
+            exit 0
+          fi
+          npm install --no-save --no-package-lock playwright-core@1
+          npx playwright-core install --with-deps chromium --only-shell
+          node scripts/check-release.mjs

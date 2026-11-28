@@ -8,7 +8,10 @@
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
-		"lint": "eslint ."
+		"lint": "eslint .",
+		"test": "node --import jiti/register --test tests/*.test.ts",
+		"check-release": "node scripts/check-release.mjs",
+		"check-release:setup": "npm install --no-save --no-package-lock playwright-core@1 && node scripts/check-release.mjs --save-secret"
 	},
 	"keywords": [
 		"obsidian",
