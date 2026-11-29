@@ -246,7 +246,7 @@ async function readCiCheckResult(runId) {
 	} catch {
 		return null;
 	}
-	const step = steps.find((s) => /check-release/i.test(s.name));
+	const step = steps.find((s) => /check-release|community directory check/i.test(s.name));
 	if (!step || step.conclusion !== "success") return null;
 	let logText = "";
 	try {
