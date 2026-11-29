@@ -153,6 +153,26 @@ async function runWithCookie(cookieHeader, pluginId, version) {
 	}
 }
 
+/**
+ * Reuse the Chrome profile written by `npm run check-release:setup` so the directory check can
+ * run without exporting the session cookie. Headless by default; pass --headed to watch it.
+ */
+async function runWithProfile(pluginId, version, { headless }) {
+	const { chromium } = await loadPlaywright();
+	const profileDir = path.join(os.homedir(), ".cache", "obsidian-todos-directory");
+	const context = await chromium.launchPersistentContext(profileDir, {
+		channel: "chrome",
+		headless,
+	});
+
+	try {
+		const page = context.pages()[0] ?? (await context.newPage());
+		await triggerCheckReleaseOnPage(page, pluginId, version);
+	} finally {
+		await context.close();
+	}
+}
+
 async function runInteractiveLogin(pluginId, version, { saveSecret, skipTrigger }) {
 	const { chromium } = await loadPlaywright();
 	const profileDir = path.join(os.homedir(), ".cache", "obsidian-todos-directory");
@@ -201,10 +221,17 @@ async function main() {
 	const saveSecret = args.includes("--save-secret");
 	const login = saveSecret || args.includes("--login");
 	const skipTrigger = args.includes("--no-trigger");
+	const useProfile = args.includes("--profile");
+	const headed = args.includes("--headed");
 	const manifest = readManifest();
 
 	if (login) {
 		await runInteractiveLogin(manifest.id, manifest.version, { saveSecret, skipTrigger });
+		return;
+	}
+
+	if (useProfile) {
+		await runWithProfile(manifest.id, manifest.version, { headless: !headed });
 		return;
 	}
 
