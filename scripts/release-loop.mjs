@@ -17,6 +17,8 @@ import path from "node:path";
 const WAIT_MS = Number(process.env.RELEASE_WAIT_MS ?? 10 * 60 * 1000);
 const CI_TIMEOUT_MS = Number(process.env.CI_TIMEOUT_MS ?? 20 * 60 * 1000);
 const CI_POLL_MS = 15_000;
+// The directory rejects a refresh that happened "in the last few minutes"; retry a bit past that.
+const CHECK_RETRY_MS = Number(process.env.CHECK_RETRY_MS ?? 3 * 60 * 1000);
 const LOG = path.resolve("release-loop.log");
 
 const NOTES = [
@@ -97,6 +99,15 @@ function commitAndTag(version) {
 	sh("git", ["push", "origin", version]);
 }
 
+function tagExists(version) {
+	try {
+		sh("git", ["rev-parse", "--verify", `refs/tags/${version}`]);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 function findRun(version) {
 	const out = sh("gh", [
 		"run",
@@ -104,7 +115,7 @@ function findRun(version) {
 		"--workflow",
 		"release.yml",
 		"--limit",
-		"20",
+		"30",
 		"--json",
 		"databaseId,headBranch,status,conclusion,createdAt",
 	]);
@@ -114,19 +125,26 @@ function findRun(version) {
 
 async function waitForCi(version) {
 	const deadline = Date.now() + CI_TIMEOUT_MS;
-	let run = null;
+	let runId = null;
 	while (Date.now() < deadline) {
-		run = run ?? findRun(version);
-		if (run && run.status === "completed") {
-			if (run.conclusion !== "success") {
-				throw new Error(`release workflow for ${version} concluded ${run.conclusion}`);
+		// Always re-query: a cached run object never leaves the queued state it was created in.
+		const run = findRun(version);
+		if (run) {
+			runId = run.databaseId;
+			if (run.status === "completed") {
+				if (run.conclusion !== "success") {
+					throw new Error(`release workflow for ${version} concluded ${run.conclusion}`);
+				}
+				log(`CI success for ${version} (run ${runId})`);
+				return { databaseId: runId };
 			}
-			log(`CI success for ${version} (run ${run.databaseId})`);
-			return run;
+			log(`${version} CI status: ${run.status}`);
+		} else {
+			log(`${version} CI run not visible yet`);
 		}
 		await sleep(CI_POLL_MS);
 	}
-	throw new Error(`timed out waiting for the release workflow of ${version}`);
+	throw new Error(`timed out waiting for the release workflow of ${version} (run ${runId ?? "unknown"})`);
 }
 
 function verifyRelease(version) {
@@ -144,47 +162,59 @@ function verifyRelease(version) {
 function checkDirectory() {
 	try {
 		const out = sh("node", ["scripts/check-release.mjs", "--profile"], { stdio: ["pipe", "pipe", "pipe"] });
-		log(`directory check: ${out.split("\n").pop()}`);
+		return out.split("\n").pop() ?? "";
 	} catch (err) {
 		const detail = (err.stderr || err.stdout || err.message || "").toString().trim();
-		log(`directory check FAILED: ${detail.split("\n").slice(-3).join(" | ")}`);
-		throw new Error("directory check failed");
+		log(`local directory check failed: ${detail.split("\n").slice(-3).join(" | ")}`);
+		return "";
 	}
 }
 
 /**
- * The release workflow already calls check-release with the repo secret, so read its result from
- * the run log first and only fall back to a local run when that step was skipped or failed.
- * This keeps exactly one directory check per release.
+ * The release workflow calls check-release with the repo secret, so reuse its outcome and only run
+ * locally when that step failed or was skipped. Either way the directory refuses a second refresh
+ * within a few minutes, so a rate-limited attempt is retried until a real check is queued.
  */
-function checkDirectoryViaCi(runId, version) {
+function readCiCheckResult(runId) {
 	const steps = JSON.parse(
 		sh("gh", ["run", "view", String(runId), "--json", "jobs"])
 	).jobs.flatMap((job) => job.steps ?? []);
 	const step = steps.find((s) => /check-release/i.test(s.name));
-	if (!step || step.conclusion !== "success") {
-		log(`CI directory check unavailable for ${version} (${step?.conclusion ?? "missing step"}); running locally`);
-		checkDirectory();
-		return;
+	if (!step || step.conclusion !== "success") return null;
+	let logText = "";
+	try {
+		logText = sh("gh", ["run", "view", String(runId), "--log"], { maxBuffer: 64 * 1024 * 1024 });
+	} catch {
+		return null;
 	}
-	const logText = (() => {
-		try {
-			return sh("gh", ["run", "view", String(runId), "--log"]);
-		} catch {
-			return "";
-		}
-	})();
 	const line = logText
 		.split("\n")
 		.map((l) => l.trim())
 		.filter((l) => /Directory check-release (response|skipped)/i.test(l))
 		.pop();
-	if (!line) {
-		log(`CI directory check ran but logged no status for ${version}; running locally`);
-		checkDirectory();
-		return;
+	if (!line) return null;
+	return line.replace(/^.*?Directory check-release/i, "Directory check-release");
+}
+
+async function ensureDirectoryCheck(runId, version) {
+	const attempts = Number(process.env.CHECK_ATTEMPTS ?? 4);
+	for (let attempt = 1; attempt <= attempts; attempt += 1) {
+		const ciLine = attempt === 1 ? readCiCheckResult(runId) : null;
+		const line = ciLine ?? checkDirectory();
+		if (!line) {
+			log(`${version} directory check attempt ${attempt}/${attempts}: no status returned`);
+		} else if (/refreshed in the last few minutes|please wait before trying again/i.test(line)) {
+			log(`${version} directory check attempt ${attempt}/${attempts} rate-limited: ${line}`);
+		} else {
+			log(`${version} directory check OK (attempt ${attempt}): ${line}`);
+			return;
+		}
+		if (attempt < attempts) {
+			log(`${version} retrying directory check in ${CHECK_RETRY_MS / 60000} min`);
+			await sleep(CHECK_RETRY_MS);
+		}
 	}
-	log(`directory check: ${line.replace(/^.*?Directory check-release/i, "Directory check-release")}`);
+	throw new Error(`directory check for ${version} never reached the site`);
 }
 
 async function main() {
@@ -199,13 +229,19 @@ async function main() {
 	for (let i = 0; i < targets.length; i += 1) {
 		const version = targets[i];
 		log(`=== ${version} (${i + 1}/${targets.length}) ===`);
-		bump(version);
-		insertChangelog(version, NOTES[i % NOTES.length]);
-		commitAndTag(version);
-		log(`pushed tag ${version}`);
+
+		if (tagExists(version)) {
+			log(`${version} tag already exists; resuming after publish, no new commit`);
+		} else {
+			bump(version);
+			insertChangelog(version, NOTES[i % NOTES.length]);
+			commitAndTag(version);
+			log(`pushed tag ${version}`);
+		}
+
 		const run = await waitForCi(version);
 		verifyRelease(version);
-		checkDirectoryViaCi(run.databaseId, version);
+		await ensureDirectoryCheck(run.databaseId, version);
 		if (i < targets.length - 1) {
 			log(`waiting ${WAIT_MS / 60000} min before the next release`);
 			await sleep(WAIT_MS);
