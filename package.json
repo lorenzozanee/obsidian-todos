@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-todos",
-	"version": "1.0.10",
+	"version": "1.0.11",
 	"description": "Display Markdown tasks in a sidebar tab alongside Outline and jump to their position on click.",
 	"main": "main.js",
 	"type": "module",
