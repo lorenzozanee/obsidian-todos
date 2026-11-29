@@ -20,6 +20,8 @@ const CI_POLL_MS = 15_000;
 // The directory rejects a refresh that happened "in the last few minutes"; retry a bit past that.
 const CHECK_RETRY_MS = Number(process.env.CHECK_RETRY_MS ?? 3 * 60 * 1000);
 const LOG = path.resolve("release-loop.log");
+// Durable record of when each version's directory check landed, so a restart keeps the spacing.
+const STATE_FILE = path.resolve("release-loop-state.json");
 
 const NOTES = [
 	"Republished build with no functional changes.",
@@ -39,6 +41,27 @@ function sh(cmd, args, opts = {}) {
 		stdio: ["pipe", "pipe", "pipe"],
 		...opts,
 	}).trim();
+}
+
+/**
+ * `gh` occasionally fails with a transient network or API hiccup. Retry those, but never retry a
+ * command that mutates state (git push / commit / tag) so a retry cannot duplicate a release.
+ */
+async function shRetry(cmd, args, opts = {}) {
+	const attempts = Number(process.env.SH_ATTEMPTS ?? 5);
+	let lastError = null;
+	for (let attempt = 1; attempt <= attempts; attempt += 1) {
+		try {
+			return sh(cmd, args, opts);
+		} catch (err) {
+			lastError = err;
+			const detail = (err.stderr || err.stdout || err.message || "").toString().trim();
+			if (attempt === attempts) break;
+			log(`${cmd} ${args[0]} failed (attempt ${attempt}/${attempts}): ${detail.split("\n")[0]}`);
+			await new Promise((resolve) => setTimeout(resolve, 5_000 * attempt));
+		}
+	}
+	throw lastError;
 }
 
 function sleep(ms) {
@@ -108,8 +131,8 @@ function tagExists(version) {
 	}
 }
 
-function findRun(version) {
-	const out = sh("gh", [
+async function findRun(version) {
+	const out = await shRetry("gh", [
 		"run",
 		"list",
 		"--workflow",
@@ -128,7 +151,7 @@ async function waitForCi(version) {
 	let runId = null;
 	while (Date.now() < deadline) {
 		// Always re-query: a cached run object never leaves the queued state it was created in.
-		const run = findRun(version);
+		const run = await findRun(version);
 		if (run) {
 			runId = run.databaseId;
 			if (run.status === "completed") {
@@ -147,8 +170,8 @@ async function waitForCi(version) {
 	throw new Error(`timed out waiting for the release workflow of ${version} (run ${runId ?? "unknown"})`);
 }
 
-function verifyRelease(version) {
-	const out = sh("gh", ["release", "view", version, "--json", "assets,tagName"]);
+async function verifyRelease(version) {
+	const out = await shRetry("gh", ["release", "view", version, "--json", "assets,tagName,createdAt"]);
 	const release = JSON.parse(out);
 	const names = release.assets.map((a) => a.name).sort();
 	for (const required of ["main.js", "manifest.json"]) {
@@ -157,6 +180,45 @@ function verifyRelease(version) {
 		}
 	}
 	log(`release ${version} published with assets: ${names.join(", ")}`);
+	return release;
+}
+
+function readState() {
+	try {
+		return JSON.parse(readFileSync(STATE_FILE, "utf8"));
+	} catch {
+		return {};
+	}
+}
+
+function writeState(state) {
+	writeFileSync(STATE_FILE, JSON.stringify(state, null, "\t") + "\n");
+}
+
+function recordCheck(version) {
+	const state = readState();
+	state[version] = { checkedAt: new Date().toISOString() };
+	writeState(state);
+}
+
+/**
+ * The requested spacing is ten minutes after the directory check, not after the publish. Resume
+ * from the recorded check time so a restarted loop waits only what is left of that window.
+ */
+async function waitAfterCheck(version) {
+	const checkedAt = Date.parse(readState()[version]?.checkedAt ?? "");
+	if (Number.isNaN(checkedAt)) {
+		log(`no recorded check time for ${version}; waiting a full ${WAIT_MS / 60000} min`);
+		await sleep(WAIT_MS);
+		return;
+	}
+	const remaining = checkedAt + WAIT_MS - Date.now();
+	if (remaining <= 0) {
+		log(`check for ${version} was ${Math.round((Date.now() - checkedAt) / 60000)} min ago; continuing`);
+		return;
+	}
+	log(`waiting ${Math.ceil(remaining / 60000)} min after the ${version} check before the next release`);
+	await sleep(remaining);
 }
 
 function checkDirectory() {
@@ -175,15 +237,22 @@ function checkDirectory() {
  * locally when that step failed or was skipped. Either way the directory refuses a second refresh
  * within a few minutes, so a rate-limited attempt is retried until a real check is queued.
  */
-function readCiCheckResult(runId) {
-	const steps = JSON.parse(
-		sh("gh", ["run", "view", String(runId), "--json", "jobs"])
-	).jobs.flatMap((job) => job.steps ?? []);
+async function readCiCheckResult(runId) {
+	let steps;
+	try {
+		steps = JSON.parse(
+			await shRetry("gh", ["run", "view", String(runId), "--json", "jobs"])
+		).jobs.flatMap((job) => job.steps ?? []);
+	} catch {
+		return null;
+	}
 	const step = steps.find((s) => /check-release/i.test(s.name));
 	if (!step || step.conclusion !== "success") return null;
 	let logText = "";
 	try {
-		logText = sh("gh", ["run", "view", String(runId), "--log"], { maxBuffer: 64 * 1024 * 1024 });
+		logText = await shRetry("gh", ["run", "view", String(runId), "--log"], {
+			maxBuffer: 64 * 1024 * 1024,
+		});
 	} catch {
 		return null;
 	}
@@ -199,7 +268,7 @@ function readCiCheckResult(runId) {
 async function ensureDirectoryCheck(runId, version) {
 	const attempts = Number(process.env.CHECK_ATTEMPTS ?? 4);
 	for (let attempt = 1; attempt <= attempts; attempt += 1) {
-		const ciLine = attempt === 1 ? readCiCheckResult(runId) : null;
+		const ciLine = attempt === 1 ? await readCiCheckResult(runId) : null;
 		const line = ciLine ?? checkDirectory();
 		if (!line) {
 			log(`${version} directory check attempt ${attempt}/${attempts}: no status returned`);
@@ -207,6 +276,7 @@ async function ensureDirectoryCheck(runId, version) {
 			log(`${version} directory check attempt ${attempt}/${attempts} rate-limited: ${line}`);
 		} else {
 			log(`${version} directory check OK (attempt ${attempt}): ${line}`);
+			recordCheck(version);
 			return;
 		}
 		if (attempt < attempts) {
@@ -240,11 +310,10 @@ async function main() {
 		}
 
 		const run = await waitForCi(version);
-		verifyRelease(version);
+		await verifyRelease(version);
 		await ensureDirectoryCheck(run.databaseId, version);
 		if (i < targets.length - 1) {
-			log(`waiting ${WAIT_MS / 60000} min before the next release`);
-			await sleep(WAIT_MS);
+			await waitAfterCheck(version);
 		}
 	}
 	log("all target versions published");
