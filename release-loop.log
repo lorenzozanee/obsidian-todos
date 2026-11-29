@@ -16,3 +16,17 @@
 [2026-11-29T07:18:25.951Z] 1.0.5 directory check OK (attempt 2): Directory check-release response (1.0.5): Your manifest points at version 1.0.5. A scan has been queued.
 [2026-11-29T07:18:25.953Z] waiting 10 min before the next release
 [2026-11-29T07:28:25.957Z] === 1.0.6 (2/16) ===
+[2026-11-29T07:28:41.933Z] pushed tag 1.0.6
+[2026-11-29T07:28:44.631Z] 1.0.6 CI status: queued
+[2026-11-29T07:29:01.995Z] 1.0.6 CI status: in_progress
+[2026-11-29T07:29:19.354Z] 1.0.6 CI status: in_progress
+[2026-11-29T07:29:36.462Z] 1.0.6 CI status: in_progress
+[2026-11-29T07:29:54.086Z] CI success for 1.0.6 (run 46238174575)
+[2026-11-29T07:29:55.515Z] release 1.0.6 published with assets: main.js, manifest.json, styles.css
+[2026-11-29T07:30:02.738Z] 1.0.6 directory check attempt 1/4 rate-limited: Directory check-release skipped (1.0.6): This entry was refreshed in the last few minutes. Please wait before trying again.
+[2026-11-29T07:30:02.738Z] 1.0.6 retrying directory check in 3 min
+[2026-11-29T07:33:05.407Z] 1.0.6 directory check attempt 2/4 rate-limited: Directory check-release skipped (1.0.6): This entry was refreshed in the last few minutes. Please wait before trying again.
+[2026-11-29T07:33:05.408Z] 1.0.6 retrying directory check in 3 min
+[2026-11-29T07:36:10.836Z] 1.0.6 directory check OK (attempt 3): Directory check-release response (1.0.6): Your manifest points at version 1.0.6. A scan has already been run for this release and results are available on your dashboard.
+[2026-11-29T07:36:10.837Z] waiting 10 min before the next release
+[2026-11-29T07:46:10.840Z] === 1.0.7 (3/16) ===
