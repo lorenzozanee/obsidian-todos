@@ -1,7 +1,7 @@
 {
 	"id": "todos",
 	"name": "Todos",
-	"version": "1.0.3",
+	"version": "1.0.4",
 	"minAppVersion": "1.8.7",
 	"description": "Display Markdown tasks in a sidebar tab alongside Outline and jump to their position on click.",
 	"author": "Lorenzo",
