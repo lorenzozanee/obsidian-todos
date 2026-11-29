@@ -1,5 +1,20 @@
 # Todos
 
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/Snipaste_2026-11-28_02-27-38.jpg" alt="Task list with status filter pills" width="100%"><br><sub><b>Status filters</b> — Incomplete · Completed · All</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/Snipaste_2026-11-28_02-27-03.jpg" alt="Double-click a task to show its parent heading breadcrumb" width="100%"><br><sub><b>Parent breadcrumb</b> — double-click any task to reveal its heading path</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/Snipaste_2026-11-28_02-25-10.jpg" alt="Full outline tree mode with indentation guides and creation time tooltip" width="100%"><br><sub><b>Full outline tree</b> — optional tree mode with indentation guides and timestamps</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/Snipaste_2026-11-28_02-25-52.jpg" alt="Hover a heading to collapse or expand all items underneath" width="100%"><br><sub><b>Collapsible sections</b> — hover a heading for 0.3s to fold or unfold</sub></td>
+  </tr>
+</table>
+
 **Todos** adds a dedicated task panel next to Obsidian's **Outline** tab. It lists all tasks (`- [ ]` / `- [x]`) in the note you are currently reading—in the exact order they appear—so you can review what's left and jump straight to any task with one click.
 
 ---
@@ -44,20 +59,6 @@ Use the three colored pills in the panel header:
 2. **Full Outline Mode (optional)**
    - Turn on **Show outline in Todos** in settings to display the note's full heading tree with indentation guides and tasks nested underneath.
    - Hover over a heading for **0.3 seconds** to reveal its collapse button (position configurable: **Left**, **Right**, or **Bottom**), and click to fold or unfold that section.
-
----
-
-## Screenshots
-
-| Task List & Status Filters | Double-Click Parent Breadcrumb |
-| :---: | :---: |
-| ![Task list with status filter pills](screenshots/Snipaste_2026-11-28_02-27-38.jpg) | ![Double-click a task to show its parent heading breadcrumb](screenshots/Snipaste_2026-11-28_02-27-03.jpg) |
-| *Filter between incomplete, completed, and all tasks using the header pills* | *Double-click any task to reveal its parent heading path (`Todos 1 › Todos 2`)* |
-
-| Full Outline Tree & Creation Time Tooltip | Collapsible Outline Sections |
-| :---: | :---: |
-| ![Full outline tree mode with indentation guides and creation time tooltip](screenshots/Snipaste_2026-11-28_02-25-10.jpg) | ![Hover a heading to collapse or expand all items underneath](screenshots/Snipaste_2026-11-28_02-25-52.jpg) |
-| *Optional full outline mode with indentation guides and hover timestamp tooltip* | *Hover a heading for 0.3s to reveal the collapse/expand control* |
 
 ---
 
