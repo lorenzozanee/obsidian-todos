@@ -265,14 +265,46 @@ async function readCiCheckResult(runId) {
 	return line.replace(/^.*?Directory check-release/i, "Directory check-release");
 }
 
-async function ensureDirectoryCheck(runId, version) {
-	const attempts = Number(process.env.CHECK_ATTEMPTS ?? 4);
+/**
+ * CI finishes the check a few seconds after the job goes green, and its logs lag behind that, so
+ * give the run a short window to become readable before spending a local (rate-limited) attempt.
+ */
+async function readCiCheckResultWithRetry(runId, version) {
+	const attempts = Number(process.env.CI_READ_ATTEMPTS ?? 6);
 	for (let attempt = 1; attempt <= attempts; attempt += 1) {
-		const ciLine = attempt === 1 ? await readCiCheckResult(runId) : null;
-		const line = ciLine ?? checkDirectory();
+		const line = await readCiCheckResult(runId);
+		if (line) return line;
+		if (attempt < attempts) {
+			log(`${version} CI check-release log not readable yet (attempt ${attempt}/${attempts})`);
+			await sleep(20_000);
+		}
+	}
+	return null;
+}
+
+function isRateLimitedLine(line) {
+	return /refreshed in the last few minutes|please wait before trying again/i.test(line ?? "");
+}
+
+async function ensureDirectoryCheck(runId, version) {
+	const ciLine = await readCiCheckResultWithRetry(runId, version);
+	if (ciLine && !isRateLimitedLine(ciLine)) {
+		log(`${version} directory check OK via CI: ${ciLine}`);
+		recordCheck(version);
+		return;
+	}
+	if (ciLine) {
+		log(`${version} CI check-release was rate-limited: ${ciLine}`);
+	}
+
+	// The directory refuses another refresh for several minutes after any successful check, so the
+	// window has to outlast that throttle rather than give up inside it.
+	const attempts = Number(process.env.CHECK_ATTEMPTS ?? 8);
+	for (let attempt = 1; attempt <= attempts; attempt += 1) {
+		const line = checkDirectory();
 		if (!line) {
 			log(`${version} directory check attempt ${attempt}/${attempts}: no status returned`);
-		} else if (/refreshed in the last few minutes|please wait before trying again/i.test(line)) {
+		} else if (isRateLimitedLine(line)) {
 			log(`${version} directory check attempt ${attempt}/${attempts} rate-limited: ${line}`);
 		} else {
 			log(`${version} directory check OK (attempt ${attempt}): ${line}`);

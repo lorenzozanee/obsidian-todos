@@ -98,7 +98,7 @@ async function launchChrome(chromium, headless) {
 
 async function triggerCheckReleaseOnPage(page, pluginId, version) {
 	const url = `${SITE}/account/plugins/${pluginId}/check-release`;
-	await page.goto(url, { waitUntil: "domcontentloaded" });
+	await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120_000 });
 
 	if (isAuthUrl(page.url())) {
 		const err = new Error(
